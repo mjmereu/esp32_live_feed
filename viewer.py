@@ -74,7 +74,19 @@ def main():
     ser = serial.Serial()
     ser.port, ser.baudrate, ser.timeout = port, args.baud, 2
     ser.dtr = ser.rts = False           # don't reset the board when opening the port
-    ser.open()
+    for attempt in range(1, 11):        # a just-closed viewer can hold the port for a few seconds
+        try:
+            ser.open()
+            break
+        except serial.SerialException as e:
+            if attempt == 10:
+                sys.exit(f"\nCould not open {port}: {e}\n\n"
+                         "Something else is using the port. Close the Arduino IDE (Serial Monitor),\n"
+                         "any other viewer.py window, or other serial programs; or unplug and replug\n"
+                         "the USB cable. Then run this again. Ports found: "
+                         + ", ".join(p.device for p in serial.tools.list_ports.comports()))
+            print(f"{port} is busy, retrying ({attempt}/10)... close the Arduino Serial Monitor if it is open.")
+            time.sleep(1)
     print(f"Reading {port} at {args.baud} baud. Press q in the video window to quit.")
 
     cv2.namedWindow("ESP32 live feed", cv2.WINDOW_NORMAL)
